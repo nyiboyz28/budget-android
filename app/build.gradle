@@ -1,0 +1,30 @@
+plugins { id 'com.android.application' }
+
+def appName = System.getenv('APP_NAME') ?: 'Pocket Ledger'
+def build = (System.getenv('BUILD_NUMBER') ?: '1') as int
+
+android {
+    namespace 'app.pocketledger.budget'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'app.pocketledger.budget'
+        minSdk 26
+        targetSdk 35
+        versionCode build
+        versionName "1.0.${build}"
+        resValue 'string', 'app_name', appName.replace('\\', '\\\\').replace("'", "\\'")
+    }
+    signingConfigs {
+        release {
+            storeFile rootProject.file('release.p12')
+            storeType 'pkcs12'
+            storePassword System.getenv('KEYSTORE_PASSWORD')
+            keyAlias 'budget'
+            keyPassword System.getenv('KEYSTORE_PASSWORD')
+        }
+    }
+    buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
