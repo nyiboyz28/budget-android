@@ -12,6 +12,7 @@ jobs:
       WEB_REPO: ${{ vars.WEB_REPO }}
       API_URL: ${{ vars.API_URL }}
       APP_NAME: ${{ vars.APP_NAME }}
+      WEB_REPO_TOKEN: ${{ secrets.WEB_REPO_TOKEN }}
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
       KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
       BUILD_NUMBER: ${{ github.run_number }}
@@ -19,7 +20,7 @@ jobs:
       - name: Check settings
         run: |
           missing=0
-          for v in WEB_REPO API_URL KEYSTORE_BASE64 KEYSTORE_PASSWORD; do
+          for v in WEB_REPO API_URL WEB_REPO_TOKEN KEYSTORE_BASE64 KEYSTORE_PASSWORD; do
             if [ -z "${!v}" ]; then echo "::error::Missing $v (Settings > Secrets and variables > Actions)"; missing=1; fi
           done
           case "$API_URL" in https://*) ;; *) echo "::error::API_URL must start with https://"; missing=1;; esac
@@ -28,8 +29,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: ${{ vars.WEB_REPO }}
-          token: ${{ secrets.WEB_REPO_TOKEN || github.token }}
+          token: ${{ secrets.WEB_REPO_TOKEN }}
           path: _web
+          persist-credentials: false
       - name: Bundle the web app into the APK
         run: |
           mkdir -p app/src/main/assets
