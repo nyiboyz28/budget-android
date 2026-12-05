@@ -35,6 +35,15 @@ When it expires, the build fails at checkout: create a new one and update the se
 In a public repository your secrets stay hidden, but anyone can unpack the APK and read the app's screen code and API address.
 Your data is still protected by login, and registration is closed unless you open it.
 
+## App updates
+1. Run the build workflow. A new APK appears under **Releases**.
+2. In the website open **Admin > releases > From GitHub**, pick the version and save.
+   Turn on **Required** to force older versions to update.
+3. Phones check on start and download automatically (can be turned off in the app). Android always asks the user to confirm the install.
+   The first time, the user must also allow this app to install apps.
+
+Automatic update and the website download link need this repository to be **public**.
+
 ## Notes
 * Keep the secrets file backed up. A different signing key cannot update an installed app.
 * After changing the web app, run the workflow again to ship a new APK.
