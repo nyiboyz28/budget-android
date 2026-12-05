@@ -1,0 +1,55 @@
+name: Build and release APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      WEB_REPO: ${{ vars.WEB_REPO }}
+      API_URL: ${{ vars.API_URL }}
+      APP_NAME: ${{ vars.APP_NAME }}
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - name: Check settings
+        run: |
+          missing=0
+          for v in WEB_REPO API_URL KEYSTORE_BASE64 KEYSTORE_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "::error::Missing $v (Settings > Secrets and variables > Actions)"; missing=1; fi
+          done
+          case "$API_URL" in https://*) ;; *) echo "::error::API_URL must start with https://"; missing=1;; esac
+          exit $missing
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ vars.WEB_REPO }}
+          token: ${{ secrets.WEB_REPO_TOKEN || github.token }}
+          path: _web
+      - name: Bundle the web app into the APK
+        run: |
+          mkdir -p app/src/main/assets
+          cp -r _web/web app/src/main/assets/www
+          printf 'window.APP_CONFIG = { API_URL: %s };\n' "$(jq -n --arg u "$API_URL" '$u')" > app/src/main/assets/www/js/config.js
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.14.3'
+          cache-provider: basic
+      - name: Build signed APK
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > release.p12
+          gradle --no-daemon :app:assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "budget-1.0.$BUILD_NUMBER.apk"
+          rm release.p12
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v1.0.$BUILD_NUMBER" "budget-1.0.$BUILD_NUMBER.apk" --title "Version 1.0.$BUILD_NUMBER" --notes "Download the APK below and open it on your Android phone."
