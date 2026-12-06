@@ -44,6 +44,15 @@ Your data is still protected by login, and registration is closed unless you ope
 
 Automatic update and the website download link need this repository to be **public**.
 
+## Change the icon or name from the admin panel
+Android fixes the home-screen icon and name inside the APK, so they change by building a new APK, which the admin panel can start for you.
+1. In the website: **Admin > app > Branding**: choose the app name and **Phone app icon**, then save.
+2. **Admin > releases > Build APK**: it starts the build, publishes the result and phones update.
+One-time setup:
+* Android repo secret `RELEASE_TOKEN`: any random text of 32+ characters. Add the **same** value as a Worker secret `RELEASE_TOKEN` in Cloudflare.
+* Worker secret `GITHUB_TOKEN`: GitHub > Settings > Developer settings > Fine-grained tokens, only `budget-android`, permissions **Actions: Read and write** and **Metadata: read**.
+The repository must be public for phones to download the APK automatically.
+
 ## Notes
 * Keep the secrets file backed up. A different signing key cannot update an installed app.
 * After changing the web app, run the workflow again to ship a new APK.
