@@ -105,10 +105,30 @@ public class MainActivity extends Activity {
         else registerReceiver(installReceiver, filter);
 
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
-        if (saved == null || web.restoreState(saved) == null) web.loadUrl("https://" + HOST + "/assets/www/index.html");
+        String code = signInCode(getIntent());
+        if (code != null) web.loadUrl("https://" + HOST + "/assets/www/index.html#oauth=" + code);
+        else if (saved == null || web.restoreState(saved) == null) web.loadUrl("https://" + HOST + "/assets/www/index.html");
+    }
+
+    /** The one-time code from pocketledger://auth. It is useless without the secret kept inside this app. */
+    private static String signInCode(Intent intent) {
+        Uri u = intent == null ? null : intent.getData();
+        if (u == null || !"pocketledger".equals(u.getScheme()) || !"auth".equals(u.getHost())) return null;
+        String code = u.getQueryParameter("code");
+        return code != null && code.matches("[0-9a-f]{64}") ? code : null;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        String code = signInCode(intent);
+        if (code != null) web.evaluateJavascript("window.oauthReturn && window.oauthReturn('" + code + "')", null);
     }
 
     private class Bridge {
+        @JavascriptInterface
+        public boolean supportsSocial() { return true; }
+
         @JavascriptInterface
         public int appVersion() {
             try {
